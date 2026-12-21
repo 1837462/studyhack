@@ -1,0 +1,1230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudyHack 文献速读与综述矩阵工作台</title>
+<style>
+  :root{
+    --primary:#4f46e5;
+    --primary-dark:#3730a3;
+    --bg:#f5f7fb;
+    --card:#ffffff;
+    --border:#e5e7eb;
+    --text:#1f2937;
+    --muted:#6b7280;
+  }
+  *{box-sizing:border-box}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);margin:0;padding:20px;color:var(--text);line-height:1.5;
+  }
+  main{max-width:1080px;margin:0 auto}
+  .topbar{
+    background:linear-gradient(135deg,#312e81,#4f46e5 60%,#6366f1);
+    color:#fff;border-radius:18px;padding:20px 24px;margin-bottom:16px;
+    display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;
+    box-shadow:0 10px 30px rgba(79,70,229,.22);
+  }
+  .brand h1{margin:0;font-size:22px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .brand p{margin:6px 0 0;font-size:13px;opacity:.88}
+  .badge{
+    display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;
+    font-size:12px;font-weight:600;background:rgba(255,255,255,.18);color:#fff;
+  }
+  .top-stats{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .stat-pill{
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+    border-radius:12px;padding:8px 12px;font-size:12px;text-align:center;min-width:78px;
+  }
+  .stat-pill b{display:block;font-size:16px}
+  .panel{
+    background:var(--card);border-radius:16px;padding:20px 22px;margin-bottom:16px;
+    box-shadow:0 6px 24px rgba(15,23,42,.05);border:1px solid rgba(229,231,235,.8);
+  }
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .tabs button{
+    margin:0;background:#fff;color:#4b5563;border:1px solid var(--border);
+    padding:10px 16px;border-radius:12px;font-weight:600;
+  }
+  .tabs button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  h2.sec{font-size:17px;margin:22px 0 10px;padding-top:16px;border-top:1px solid #eef0f6}
+  .sub{color:var(--muted);margin:0 0 14px;font-size:13px}
+  label{display:block;font-weight:600;margin:12px 0 6px;font-size:13px}
+  input,textarea,select{
+    width:100%;border:1px solid #d9dce5;border-radius:10px;padding:10px 12px;
+    font-size:14px;font-family:inherit;background:#fff;
+  }
+  textarea{resize:vertical;line-height:1.6}
+  button{
+    border:0;border-radius:10px;padding:10px 15px;font-size:13px;cursor:pointer;
+    background:var(--primary);color:#fff;font-weight:600;transition:.15s;
+  }
+  button:hover{filter:brightness(.97)}
+  button:disabled{opacity:.6;cursor:not-allowed}
+  button.secondary{background:#eef0ff;color:var(--primary-dark)}
+  button.ghost{background:#f3f4f8;color:#4b5563}
+  button.danger{background:#fee2e2;color:#b91c1c}
+  button.success{background:#dcfce7;color:#166534}
+  button.small{margin-top:0;padding:6px 10px;font-size:12px;border-radius:8px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row-between{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+  .hidden{display:none!important}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.grid-2{grid-template-columns:1fr}}
+
+  /* 卡片 */
+  .card{
+    border:1px solid #e0e7ff;border-radius:14px;padding:18px;margin-top:14px;
+    background:linear-gradient(180deg,#fafaff,#fff);
+  }
+  .card-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px}
+  .card-head h2{font-size:19px;margin:0}
+  .tag-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#4338ca;font-weight:600}
+  .tag.ai{background:#dcfce7;color:#166534}
+  .tag.demo{background:#fef3c7;color:#92400e}
+  .item{margin:10px 0;line-height:1.65;font-size:14px}
+  .item b{display:block;font-size:12px;color:var(--primary);margin-bottom:3px;letter-spacing:.02em}
+  .kw-chip{display:inline-block;background:#f3f4f6;color:#374151;border-radius:6px;padding:2px 8px;font-size:12px;margin:2px 4px 2px 0}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+
+  /* 历史记录 */
+  .filters{display:flex;gap:6px;flex-wrap:wrap}
+  .filters button{margin-top:0}
+  .filters button.active{background:var(--primary);color:#fff}
+  .hist-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .hist-item{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:#fff}
+  .hist-item.fav{border-color:#f59e0b;background:#fffdf5}
+  .hist-title{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .hist-title strong{font-size:14px;line-height:1.4}
+  .hist-meta{font-size:12px;color:#888;margin-top:4px}
+  .hist-summary{font-size:13px;color:#444;margin:7px 0;line-height:1.55}
+  .hist-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .empty{font-size:13px;color:#999;padding:16px;border:1px dashed #d9dce5;border-radius:10px;text-align:center}
+  .star{color:#f59e0b;font-weight:700}
+
+  /* 表格 */
+  .table-wrap{overflow-x:auto;margin-top:12px;border:1px solid var(--border);border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:820px;background:#fff}
+  th,td{padding:10px 12px;border-bottom:1px solid #eef0f6;text-align:left;vertical-align:top}
+  th{background:#f8fafc;font-weight:600;color:#334155;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+
+  /* 设置与问答 */
+  details.settings{
+    background:#f8fafc;border:1px solid var(--border);border-radius:12px;
+    padding:12px 16px;margin-bottom:16px;
+  }
+  details.settings summary{cursor:pointer;font-weight:600;font-size:14px;color:#334155}
+  .rag-box{background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:12px}
+  .rag-answer{white-space:pre-wrap;font-size:14px;line-height:1.7;margin-top:10px}
+  .cite-card{border-left:3px solid var(--primary);background:#fff;padding:8px 12px;margin:8px 0;border-radius:0 8px 8px 0;font-size:13px}
+
+  /* Toast */
+  #toastWrap{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:999}
+  .toast{
+    background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;
+    box-shadow:0 8px 24px rgba(0,0,0,.2);animation:fadeIn .2s ease;
+  }
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<main>
+  <!-- 顶部品牌栏 -->
+  <div class="topbar">
+    <div class="brand">
+      <h1>📄 StudyHack 文献速读与综述矩阵工作台 <span class="badge">StudyHack 学习科研赛道</span></h1>
+      <p>粘贴摘要/笔记 → 大模型或离线引擎结构化拆解 → 生成单篇卡片、多篇文献矩阵与本地资料库 RAG 问答</p>
+    </div>
+    <div class="top-stats">
+      <div class="stat-pill"><b id="statTotal">0</b>文献卡片</div>
+      <div class="stat-pill"><b id="statFav">0</b>收藏</div>
+      <div class="stat-pill"><b id="modeBadge">离线演示</b>运行模式</div>
+    </div>
+  </div>
+
+  <!-- 大模型设置面板 -->
+  <details class="settings" id="settingsPanel">
+    <summary>⚙️ AI 大模型设置（可选：填写 OpenAI 兼容接口即可开启真实大模型生成与 RAG；不填则使用离线启发式演示）</summary>
+    <div class="grid-2" style="margin-top:12px">
+      <div>
+        <label for="apiBase">API Base URL</label>
+        <input id="apiBase" placeholder="例如：https://api.deepseek.com/v1 或 https://api.openai.com/v1">
+      </div>
+      <div>
+        <label for="apiModel">模型名称</label>
+        <input id="apiModel" placeholder="例如：deepseek-chat / gpt-4o-mini / qwen-plus">
+      </div>
+      <div>
+        <label for="apiKey">API Key（仅保存在当前浏览器 localStorage）</label>
+        <input id="apiKey" type="password" placeholder="sk-...">
+      </div>
+      <div>
+        <label for="apiTemp">Temperature</label>
+        <input id="apiTemp" type="number" step="0.1" min="0" max="1" value="0.2">
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="saveCfg" class="small">保存配置</button>
+      <button id="testCfg" class="small secondary">测试连接</button>
+      <button id="clearCfg" class="small danger">清除配置（回到离线演示）</button>
+      <span id="cfgHint" class="sub" style="margin:0"></span>
+    </div>
+  </details>
+
+  <!-- 主标签导航 -->
+  <nav class="tabs">
+    <button data-tab="workbench" class="active">📝 单篇速读工作台</button>
+    <button data-tab="matrix">📊 文献矩阵（多篇综述）</button>
+    <button data-tab="rag">🔍 资料库 RAG 问答</button>
+  </nav>
+
+  <!-- ================= TAB 1: 单篇工作台 ================= -->
+  <section id="tab-workbench" class="panel">
+    <div class="row-between">
+      <div>
+        <h2 style="margin:0;font-size:18px">文献速读卡片生成</h2>
+        <p class="sub" style="margin:4px 0 0">粘贴论文摘要或课堂笔记，提取总结、问题、方法、创新点、结论、局限与追问清单。</p>
+      </div>
+      <div class="row">
+        <button id="fillDemo1" class="small secondary">填入示例：金属微梁模型</button>
+        <button id="fillDemo2" class="small ghost">填入示例：智慧城市治理</button>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:10px">
+      <div>
+        <label for="title">文献标题（可选）</label>
+        <input id="title" placeholder="例如：考虑应力梯度效应的金属微梁屈服模型研究">
+      </div>
+      <div>
+        <label for="tags">分类 / 标签（可选，逗号分隔）</label>
+        <input id="tags" placeholder="例如：固体力学, 本构模型, 有限元">
+      </div>
+    </div>
+
+    <label for="text">摘要 / 课堂笔记 / 论文片段</label>
+    <textarea id="text" rows="7" placeholder="把论文摘要或课堂笔记粘到这里……"></textarea>
+
+    <div class="row" style="margin-top:12px">
+      <button id="gen">✨ 生成速读卡片</button>
+      <button id="appendBatchHint" class="small ghost" onclick="document.querySelector('[data-tab=matrix]').click()">需要批量多篇？去“文献矩阵”粘贴多篇</button>
+    </div>
+
+    <div id="out" class="hidden"></div>
+
+    <div id="actions" class="actions hidden">
+      <button id="favBtn" class="secondary">☆ 收藏</button>
+      <button id="editBtn" class="ghost">✎ 编辑卡片</button>
+      <button id="saveEditBtn" class="success hidden">💾 保存修改</button>
+      <button id="copy" class="secondary">复制 Markdown</button>
+      <button id="download">下载 .md</button>
+    </div>
+
+    <h2 class="sec">📚 历史记录 / 收藏</h2>
+    <div class="row-between">
+      <div class="filters">
+        <button id="filterAll" class="small active">全部</button>
+        <button id="filterFav" class="small ghost">⭐ 仅收藏</button>
+        <button id="filterAi" class="small ghost">🤖 AI 生成</button>
+      </div>
+      <div class="row">
+        <input id="histSearch" placeholder="搜索标题/关键词/摘要…" style="width:210px;padding:6px 10px;font-size:12px">
+        <button id="clearHist" class="small danger">清空历史</button>
+      </div>
+    </div>
+    <div id="histList" class="hist-list"></div>
+
+    <p class="note sub" style="margin-top:16px">
+      所有数据保存在当前浏览器 localStorage（最多 30 条），不联网上传；配置 OpenAI 兼容 API 后可解锁真实大模型结构化生成与 RAG 回答。
+    </p>
+  </section>
+
+  <!-- ================= TAB 2: 文献矩阵 ================= -->
+  <section id="tab-matrix" class="panel hidden">
+    <div class="row-between">
+      <div>
+        <h2 style="margin:0;font-size:18px">📊 多篇文献结构化矩阵</h2>
+        <p class="sub" style="margin:4px 0 0">把多篇文献/摘要汇总成综述对比矩阵，支持一键导出 Markdown 表格与 CSV。</p>
+      </div>
+      <div class="row">
+        <select id="matrixScope" style="width:auto;padding:8px 10px">
+          <option value="all">全部历史卡片</option>
+          <option value="fav">仅收藏卡片</option>
+        </select>
+        <button id="copyMatrixMd" class="small secondary">复制 Markdown 表格</button>
+        <button id="downloadMatrixCsv" class="small">下载 CSV</button>
+      </div>
+    </div>
+
+    <details class="settings" style="margin-top:14px">
+      <summary>➕ 批量粘贴多篇摘要（用单独一行 <code>---</code> 分隔，可选首行写 <code>标题：xxx</code>）</summary>
+      <textarea id="batchInput" rows="5" style="margin-top:10px" placeholder="标题：文献A标题&#10;摘要内容……&#10;---&#10;标题：文献B标题&#10;摘要内容……"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="parseBatchBtn" class="small">批量拆解并入库</button>
+        <button id="fillBatchDemo" class="small ghost">填入批量示例</button>
+      </div>
+    </details>
+
+    <div id="matrixWrap" class="table-wrap"></div>
+  </section>
+
+  <!-- ================= TAB 3: RAG 问答 ================= -->
+  <section id="tab-rag" class="panel hidden">
+    <h2 style="margin:0;font-size:18px">🔍 个人资料库 RAG 问答</h2>
+    <p class="sub" style="margin:4px 0 12px">基于你已保存的文献卡片做本地检索增强问答；配置大模型后可生成带引用编号的综合回答，离线模式下展示高相关文献证据片段。</p>
+
+    <div class="row">
+      <button id="ragDemo1" class="small secondary">示例问题：这些文献用了哪些研究方法？</button>
+      <button id="ragDemo2" class="small ghost">示例问题：各文献的局限性与结论是什么？</button>
+    </div>
+
+    <label for="ragQuestion">向你的资料库提问</label>
+    <textarea id="ragQuestion" rows="3" placeholder="例如：关于金属微梁或城市治理，已有文献的核心结论和不足分别是什么？"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="ragAskBtn">🔎 检索并回答</button>
+      <span id="ragStatus" class="sub" style="margin:0"></span>
+    </div>
+
+    <div id="ragResult" class="rag-box hidden"></div>
+  </section>
+
+  <div id="toastWrap"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const STORAGE_KEY = 'studyhack_cards_v2';
+const OLD_STORAGE_KEY = 'studyhack_cards_v1';
+const LLM_CFG_KEY = 'studyhack_llm_cfg_v1';
+const MAX_HISTORY = 30;
+
+let historyData = [];
+let currentCard = null;
+let isEditing = false;
+let currentFilter = 'all';
+
+/* ---------------- 工具函数 ---------------- */
+function toast(msg){
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  $('toastWrap').appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+function formatTime(ts){
+  try{
+    const d = new Date(ts);
+    const pad = n => String(n).padStart(2,'0');
+    return `${d.getMonth()+1}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }catch(e){ return ''; }
+}
+
+/* ---------------- LLM 配置 ---------------- */
+function getLLMConfig(){
+  try{
+    const raw = localStorage.getItem(LLM_CFG_KEY);
+    if(!raw) return { apiBase:'', apiKey:'', model:'', temperature:0.2 };
+    const c = JSON.parse(raw);
+    return {
+      apiBase: (c.apiBase || '').trim(),
+      apiKey: (c.apiKey || '').trim(),
+      model: (c.model || '').trim(),
+      temperature: Number(c.temperature ?? 0.2)
+    };
+  }catch(e){ return { apiBase:'', apiKey:'', model:'', temperature:0.2 }; }
+}
+
+function hasLLM(){
+  const c = getLLMConfig();
+  return Boolean(c.apiBase && c.apiKey && c.model);
+}
+
+function refreshModeUI(){
+  const ai = hasLLM();
+  $('modeBadge').textContent = ai ? 'AI 大模型' : '离线演示';
+  const c = getLLMConfig();
+  $('apiBase').value = c.apiBase;
+  $('apiKey').value = c.apiKey;
+  $('apiModel').value = c.model;
+  $('apiTemp').value = c.temperature;
+  $('cfgHint').textContent = ai
+    ? `当前已配置模型：${c.model}`
+    : '当前未配置 API Key，使用本地启发式演示模式（所有功能可离线体验）。';
+}
+
+$('saveCfg').onclick = () => {
+  const cfg = {
+    apiBase: $('apiBase').value.trim(),
+    apiKey: $('apiKey').value.trim(),
+    model: $('apiModel').value.trim(),
+    temperature: Number($('apiTemp').value) || 0.2
+  };
+  if(!cfg.apiBase || !cfg.apiKey || !cfg.model){
+    toast('请完整填写 Base URL、API Key 和模型名称');
+    return;
+  }
+  localStorage.setItem(LLM_CFG_KEY, JSON.stringify(cfg));
+  refreshModeUI();
+  toast('已保存大模型配置，将优先调用 AI 生成');
+};
+
+$('clearCfg').onclick = () => {
+  localStorage.removeItem(LLM_CFG_KEY);
+  refreshModeUI();
+  toast('已清除配置，回到离线演示模式');
+};
+
+$('testCfg').onclick = async () => {
+  $('saveCfg').click();
+  if(!hasLLM()) return;
+  $('cfgHint').textContent = '正在测试连接...';
+  try{
+    const reply = await callLLM([
+      { role:'system', content:'你是一个测试助手。' },
+      { role:'user', content:'请只回复“连接成功”四个字。' }
+    ]);
+    $('cfgHint').textContent = `测试成功：${reply.slice(0,30)}`;
+    toast('大模型接口连接成功');
+  }catch(err){
+    $('cfgHint').textContent = `连接失败：${err.message}`;
+    toast('连接失败，请检查地址/Key/跨域');
+  }
+};
+
+async function callLLM(messages){
+  const cfg = getLLMConfig();
+  const url = cfg.apiBase.replace(/\/+$/, '') + '/chat/completions';
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${cfg.apiKey}`
+    },
+    body: JSON.stringify({
+      model: cfg.model,
+      temperature: cfg.temperature,
+      messages
+    })
+  });
+  if(!res.ok){
+    const txt = await res.text().catch(() => '');
+    throw new Error(`HTTP ${res.status} ${txt.slice(0,120)}`);
+  }
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content?.trim() || '';
+}
+
+function parseJsonLoose(str){
+  if(!str) return null;
+  let s = str.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+  try{ return JSON.parse(s); }catch(e){}
+  const start = s.indexOf('{');
+  const end = s.lastIndexOf('}');
+  if(start >= 0 && end > start){
+    try{ return JSON.parse(s.slice(start, end+1)); }catch(e){}
+  }
+  return null;
+}
+
+/* ---------------- 离线启发式卡片生成 ---------------- */
+function splitSentences(text){
+  return text.replace(/\n+/g,'。').split(/[。！？!?；;]/)
+    .map(s => s.trim()).filter(s => s.length > 5);
+}
+
+function cleanSentence(s){
+  if(!s) return '';
+  s = s.replace(/^[，,、\s]+/,'');
+  return /[。！？]$/.test(s) ? s : s + '。';
+}
+
+function pickUnused(arr, used, keywords){
+  for(let i=0;i<arr.length;i++){
+    if(used.has(i)) continue;
+    if(keywords.some(k => arr[i].includes(k))) return { text:arr[i], idx:i };
+  }
+  return null;
+}
+
+function firstUnused(arr, used){
+  for(let i=0;i<arr.length;i++){
+    if(!used.has(i)) return { text:arr[i], idx:i };
+  }
+  return null;
+}
+
+function extractKeywords(title, text){
+  const pool = [
+    '智慧城市','城市治理','数据共享','数字化','人工智能','大数据',
+    '应力梯度','屈服应力','尺寸效应','尺寸相关性','位错','微梁','金属','数值模拟','有限元','弯曲强度','本构模型',
+    '机器学习','深度学习','大模型','RAG','检索增强','教育','教学','医学','临床',
+    '问卷','访谈','算法','实验','模型','综述','数据分析'
+  ];
+  const all = title + text;
+  let kws = [...new Set(pool.filter(k => all.includes(k)))];
+  const titleParts = title
+    .replace(/^(基于|考虑|面向|针对)/,'')
+    .replace(/(研究|分析|综述|方法)$/,'')
+    .split(/[的和与及对中在、，,\s]+/)
+    .map(s => s.trim())
+    .filter(s => s.length >= 2 && s.length <= 10);
+  kws = [...new Set([...kws, ...titleParts])];
+  if(kws.length < 3 && title) kws.push(title.slice(0,8));
+  return kws.slice(0,6);
+}
+
+function buildLocalCard(title, text, extraTags){
+  const arr = splitSentences(text);
+  const used = new Set();
+
+  const sumItem = firstUnused(arr, used);
+  if(sumItem) used.add(sumItem.idx);
+  const summary = cleanSentence(sumItem ? sumItem.text : text.slice(0,90));
+
+  const qItem =
+    pickUnused(arr, used, ['但','问题','不足','挑战','难以','孤岛','困境','痛点','参差不齐','矛盾','局限','旨在','针对']) ||
+    pickUnused(arr, used, ['基于','探讨','提出','旨在','目的','针对','聚焦']) ||
+    firstUnused(arr, used);
+  if(qItem) used.add(qItem.idx);
+  const question = cleanSentence(qItem ? qItem.text : '摘要中未明确，可结合引言补充。');
+
+  const mItem =
+    pickUnused(arr, used, ['方法','采用','通过','比较','分类','案例','实证','问卷','访谈','调研','实验','模型','算法','框架','评估','试点','实践','构建','设计','模拟']) ||
+    firstUnused(arr, used);
+  if(mItem) used.add(mItem.idx);
+  const method = cleanSentence(mItem ? mItem.text : '摘要未明确写出研究方法，建议查看正文方法部分。');
+
+  const innoItem =
+    pickUnused(arr, used, ['创新','首次','提出','构建','设计','改进','突破','贡献','建立']) ||
+    firstUnused(arr, used);
+  if(innoItem) used.add(innoItem.idx);
+  const innovation = cleanSentence(innoItem ? innoItem.text : '可结合正文贡献部分补充核心创新点。');
+
+  const cItem =
+    pickUnused(arr, used, ['结论','表明','发现','结果','证明','有效地','应当','建议','未来','总之','综上']) ||
+    firstUnused(arr, used);
+  if(cItem) used.add(cItem.idx);
+  const conclusion = cleanSentence(cItem ? cItem.text : '摘要中未明确。');
+
+  const limItem =
+    pickUnused(arr, used, ['局限','不足','未来','展望','边界','挑战','尚未','难以','进一步']) ||
+    firstUnused(arr, used);
+  if(limItem) used.add(limItem.idx);
+  const limitations = cleanSentence(limItem ? limItem.text : '离线演示未显式提取到局限性，建议配置大模型或人工补充边界条件。');
+
+  const kws = extractKeywords(title, text);
+  const kwArr = kws.length ? kws : ['核心主题','研究方法','应用场景'];
+
+  const isSocial = /城市|治理|社区|政策|教育|教学|管理|经济/.test(title + text);
+  const questions = [
+    `“${title}”具体采用了哪种研究方法或理论模型？关键假设是什么？`,
+    '实验/实证/调研部分的数据来源与参数设置是否充分？',
+    isSocial
+      ? '结论对哪些地区、群体或应用场景最适用？外推边界在哪里？'
+      : '结论在哪些应用场景下成立？有哪些边界条件或局限性？'
+  ];
+
+  return finalizeCard({
+    title,
+    tags: extraTags || '启发式提取',
+    sourceText: text,
+    summary,
+    question,
+    method,
+    innovation,
+    conclusion,
+    limitations,
+    keywords: kwArr,
+    questions,
+    mode: 'demo'
+  });
+}
+
+/* ---------------- AI 大模型卡片生成 ---------------- */
+async function buildAICard(title, text, extraTags){
+  const sysPrompt = `你是严谨的科研文献精读助手，服务于高校学生的 StudyHack 学习科研工作流。
+请阅读用户提供的文献标题、摘要或笔记，输出结构化 JSON（只输出合法 JSON 对象，不要 Markdown 代码块）。
+JSON 字段要求：
+- summary: 一句话总结（中文，准确凝练）
+- question: 研究问题 / 研究目标（1-2句）
+- method: 方法 / 核心内容（说明模型、算法、实验、数据或理论框架）
+- innovation: 创新点 / 核心贡献（1句）
+- conclusion: 结论 / 建议（1-2句）
+- limitations: 局限与边界条件（若原文未提，可基于科研常识合理指出待验证边界，但需客观）
+- keywords: 字符串数组（3-6个关键词）
+- questions: 字符串数组（3个有深度的后续追问清单）`;
+
+  const userPrompt = `文献标题：${title}
+用户标签：${extraTags || '无'}
+摘要/笔记内容：
+${text}`;
+
+  const raw = await callLLM([
+    { role:'system', content: sysPrompt },
+    { role:'user', content: userPrompt }
+  ]);
+  const data = parseJsonLoose(raw);
+  if(!data || !data.summary) throw new Error('大模型返回内容无法解析为 JSON');
+
+  return finalizeCard({
+    title,
+    tags: extraTags || 'AI 精读',
+    sourceText: text,
+    summary: cleanSentence(String(data.summary || '')),
+    question: cleanSentence(String(data.question || '')),
+    method: cleanSentence(String(data.method || '')),
+    innovation: cleanSentence(String(data.innovation || '')),
+    conclusion: cleanSentence(String(data.conclusion || '')),
+    limitations: cleanSentence(String(data.limitations || '')),
+    keywords: Array.isArray(data.keywords) ? data.keywords.slice(0,8) : extractKeywords(title, text),
+    questions: Array.isArray(data.questions) && data.questions.length
+      ? data.questions.slice(0,4)
+      : ['该研究的关键假设有哪些？','结论在什么边界条件下成立？','如何迁移到你的课题或课程中？'],
+    mode: 'ai'
+  });
+}
+
+function finalizeCard(c){
+  const kwText = Array.isArray(c.keywords) ? c.keywords.join('、') : String(c.keywords || '');
+  c.keywords = Array.isArray(c.keywords) ? c.keywords : kwText.split(/[、,，]/).map(s=>s.trim()).filter(Boolean);
+  c.markdown = `# ${c.title}
+
+## 一句话总结
+${c.summary}
+
+## 研究问题 / 研究目标
+${c.question}
+
+## 方法 / 核心内容
+${c.method}
+
+## 创新点 / 核心贡献
+${c.innovation}
+
+## 结论 / 建议
+${c.conclusion}
+
+## 局限与边界条件
+${c.limitations}
+
+## 关键词
+${c.keywords.join('、') || '无'}
+
+## 追问清单
+${(c.questions || []).map((q,i)=>`${i+1}. ${q}`).join('\n')}
+
+> 由 StudyHack 文献速读与综述矩阵工作台（${c.mode === 'ai' ? 'AI 大模型模式' : '离线启发式演示模式'}）生成。`;
+
+  return {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2,6),
+    ...c,
+    favorite: false,
+    createdAt: Date.now()
+  };
+}
+
+/* ---------------- 存储与迁移 ---------------- */
+function loadHistory(){
+  try{
+    let raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw){
+      const oldRaw = localStorage.getItem(OLD_STORAGE_KEY);
+      if(oldRaw){
+        const oldArr = JSON.parse(oldRaw);
+        if(Array.isArray(oldArr)) historyData = oldArr;
+      }
+    }else{
+      historyData = JSON.parse(raw) || [];
+    }
+    if(!Array.isArray(historyData)) historyData = [];
+    historyData = historyData.map(item => {
+      if(!item.mode) item.mode = 'demo';
+      if(!item.tags) item.tags = '早期记录';
+      if(!item.innovation) item.innovation = '可补充核心贡献。';
+      if(!item.limitations) item.limitations = '可补充研究边界与局限性。';
+      return item;
+    });
+  }catch(e){ historyData = []; }
+}
+
+function saveHistory(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(historyData.slice(0, MAX_HISTORY)));
+  }catch(e){ toast('本地存储空间不足'); }
+  updateStats();
+}
+
+function updateStats(){
+  $('statTotal').textContent = historyData.length;
+  $('statFav').textContent = historyData.filter(x => x.favorite).length;
+}
+
+/* ---------------- 渲染当前卡片 ---------------- */
+function renderCard(card){
+  currentCard = card;
+  isEditing = false;
+  $('saveEditBtn').classList.add('hidden');
+  $('editBtn').classList.remove('hidden');
+
+  const modeTag = card.mode === 'ai'
+    ? '<span class="tag ai">AI 大模型生成</span>'
+    : '<span class="tag demo">离线启发式演示</span>';
+
+  const tagsHtml = (card.tags || '').split(/[,，]/).filter(Boolean)
+    .map(t => `<span class="tag">${escapeHtml(t.trim())}</span>`).join('');
+
+  const kwHtml = (card.keywords || []).map(k => `<span class="kw-chip">${escapeHtml(k)}</span>`).join('');
+
+  $('out').innerHTML = `
+    <div class="card" id="cardBox">
+      <div class="card-head">
+        <div>
+          <h2>${escapeHtml(card.title)}</h2>
+          <div class="tag-row">${modeTag}${tagsHtml}</div>
+        </div>
+        <div class="hist-meta">${formatTime(card.createdAt)}</div>
+      </div>
+      <div id="cardViewBody">
+        <div class="item"><b>一句话总结</b>${escapeHtml(card.summary)}</div>
+        <div class="item"><b>研究问题 / 研究目标</b>${escapeHtml(card.question)}</div>
+        <div class="item"><b>方法 / 核心内容</b>${escapeHtml(card.method)}</div>
+        <div class="item"><b>创新点 / 核心贡献</b>${escapeHtml(card.innovation)}</div>
+        <div class="item"><b>结论 / 建议</b>${escapeHtml(card.conclusion)}</div>
+        <div class="item"><b>局限与边界条件</b>${escapeHtml(card.limitations)}</div>
+        <div class="item"><b>关键词</b>${kwHtml || '无'}</div>
+        <div class="item"><b>追问清单</b>${(card.questions||[]).map(q => '• ' + escapeHtml(q)).join('<br>')}</div>
+      </div>
+      <div id="cardEditBody" class="hidden">
+        <label>标题<input id="edTitle" value="${escapeHtml(card.title)}"></label>
+        <label>一句话总结<textarea id="edSummary" rows="2">${escapeHtml(card.summary)}</textarea></label>
+        <label>研究问题<textarea id="edQuestion" rows="2">${escapeHtml(card.question)}</textarea></label>
+        <label>方法 / 核心内容<textarea id="edMethod" rows="2">${escapeHtml(card.method)}</textarea></label>
+        <label>创新点<textarea id="edInnovation" rows="2">${escapeHtml(card.innovation)}</textarea></label>
+        <label>结论<textarea id="edConclusion" rows="2">${escapeHtml(card.conclusion)}</textarea></label>
+        <label>局限与边界<textarea id="edLimitations" rows="2">${escapeHtml(card.limitations)}</textarea></label>
+      </div>
+    </div>`;
+
+  $('out').classList.remove('hidden');
+  $('actions').classList.remove('hidden');
+  updateFavBtn();
+}
+
+function updateFavBtn(){
+  if(!currentCard) return;
+  $('favBtn').textContent = currentCard.favorite ? '⭐ 已收藏' : '☆ 收藏';
+}
+
+/* ---------------- 生成入口 ---------------- */
+async function generate(){
+  const text = $('text').value.trim();
+  if(!text){ toast('请先粘贴摘要或笔记'); return; }
+
+  const title = $('title').value.trim() || '未命名文献';
+  const tags = $('tags').value.trim();
+  const btn = $('gen');
+  btn.disabled = true;
+  btn.textContent = hasLLM() ? 'AI 正在精读拆解…' : '正在生成…';
+
+  let card;
+  try{
+    if(hasLLM()){
+      card = await buildAICard(title, text, tags);
+    }else{
+      await new Promise(r => setTimeout(r, 120));
+      card = buildLocalCard(title, text, tags);
+    }
+  }catch(err){
+    toast(`AI 调用失败，已自动降级为离线演示：${err.message}`);
+    card = buildLocalCard(title, text, tags);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = '✨ 生成速读卡片';
+  }
+
+  historyData.unshift(card);
+  if(historyData.length > MAX_HISTORY) historyData = historyData.slice(0, MAX_HISTORY);
+  saveHistory();
+  renderCard(card);
+  renderHistory();
+  renderMatrix();
+  toast(card.mode === 'ai' ? 'AI 速读卡片生成成功' : '离线速读卡片生成成功');
+}
+
+/* ---------------- 历史记录渲染 ---------------- */
+function renderHistory(){
+  const list = $('histList');
+  const q = $('histSearch').value.trim().toLowerCase();
+  let items = historyData;
+
+  if(currentFilter === 'fav') items = items.filter(x => x.favorite);
+  if(currentFilter === 'ai') items = items.filter(x => x.mode === 'ai');
+  if(q){
+    items = items.filter(x =>
+      (x.title + ' ' + x.summary + ' ' + (x.keywords||[]).join(' ') + ' ' + (x.tags||'')).toLowerCase().includes(q)
+    );
+  }
+
+  $('filterAll').classList.toggle('active', currentFilter === 'all');
+  $('filterFav').classList.toggle('active', currentFilter === 'fav');
+  $('filterAi').classList.toggle('active', currentFilter === 'ai');
+
+  if(!items.length){
+    list.innerHTML = `<div class="empty">${currentFilter === 'fav' ? '还没有收藏的卡片' : '暂无匹配记录，生成一张卡片试试'}</div>`;
+    return;
+  }
+
+  list.innerHTML = items.map(item => `
+    <div class="hist-item ${item.favorite ? 'fav' : ''}">
+      <div class="hist-title">
+        <div>
+          <strong>${escapeHtml(item.title)}</strong>
+          <div class="tag-row">
+            <span class="tag ${item.mode === 'ai' ? 'ai' : 'demo'}">${item.mode === 'ai' ? 'AI' : '演示'}</span>
+            ${(item.tags||'').split(/[,，]/).filter(Boolean).slice(0,3).map(t=>`<span class="tag">${escapeHtml(t.trim())}</span>`).join('')}
+          </div>
+        </div>
+        <button class="small ghost" data-fav="${escapeHtml(item.id)}">${item.favorite ? '⭐ 取消收藏' : '☆ 收藏'}</button>
+      </div>
+      <div class="hist-meta">${formatTime(item.createdAt)}${item.favorite ? ' · <span class="star">已收藏</span>' : ''}</div>
+      <div class="hist-summary">${escapeHtml(item.summary)}</div>
+      <div class="hist-btns">
+        <button class="small secondary" data-view="${escapeHtml(item.id)}">查看卡片</button>
+        <button class="small ghost" data-fill="${escapeHtml(item.id)}">回填原文</button>
+        <button class="small danger" data-del="${escapeHtml(item.id)}">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function findCard(id){ return historyData.find(x => x.id === id); }
+
+$('histList').addEventListener('click', e => {
+  const favId = e.target.getAttribute('data-fav');
+  const viewId = e.target.getAttribute('data-view');
+  const fillId = e.target.getAttribute('data-fill');
+  const delId = e.target.getAttribute('data-del');
+
+  if(favId){
+    const card = findCard(favId);
+    if(card){
+      card.favorite = !card.favorite;
+      saveHistory(); renderHistory(); renderMatrix();
+      if(currentCard && currentCard.id === card.id){
+        currentCard.favorite = card.favorite;
+        updateFavBtn();
+      }
+    }
+  }
+  if(viewId){
+    const card = findCard(viewId);
+    if(card){
+      renderCard(card);
+      window.scrollTo({ top:0, behavior:'smooth' });
+    }
+  }
+  if(fillId){
+    const card = findCard(fillId);
+    if(card){
+      $('title').value = card.title === '未命名文献' ? '' : card.title;
+      $('tags').value = card.tags || '';
+      $('text').value = card.sourceText || '';
+      window.scrollTo({ top:0, behavior:'smooth' });
+      toast('已回填原文到编辑区');
+    }
+  }
+  if(delId){
+    historyData = historyData.filter(x => x.id !== delId);
+    if(currentCard && currentCard.id === delId){
+      currentCard = null;
+      $('out').classList.add('hidden');
+      $('actions').classList.add('hidden');
+    }
+    saveHistory(); renderHistory(); renderMatrix();
+    toast('已删除该条记录');
+  }
+});
+
+/* ---------------- 卡片操作与编辑 ---------------- */
+$('gen').onclick = generate;
+
+$('favBtn').onclick = () => {
+  if(!currentCard) return;
+  const card = findCard(currentCard.id);
+  if(card){
+    card.favorite = !card.favorite;
+    currentCard.favorite = card.favorite;
+    saveHistory(); updateFavBtn(); renderHistory(); renderMatrix();
+  }
+};
+
+$('editBtn').onclick = () => {
+  if(!currentCard) return;
+  isEditing = true;
+  $('cardViewBody').classList.add('hidden');
+  $('cardEditBody').classList.remove('hidden');
+  $('editBtn').classList.add('hidden');
+  $('saveEditBtn').classList.remove('hidden');
+};
+
+$('saveEditBtn').onclick = () => {
+  if(!currentCard || !isEditing) return;
+  const card = findCard(currentCard.id);
+  if(!card) return;
+
+  card.title = $('edTitle').value.trim() || '未命名文献';
+  card.summary = $('edSummary').value.trim();
+  card.question = $('edQuestion').value.trim();
+  card.method = $('edMethod').value.trim();
+  card.innovation = $('edInnovation').value.trim();
+  card.conclusion = $('edConclusion').value.trim();
+  card.limitations = $('edLimitations').value.trim();
+
+  const updated = finalizeCard(card);
+  updated.id = card.id;
+  updated.createdAt = card.createdAt;
+  updated.favorite = card.favorite;
+
+  const idx = historyData.findIndex(x => x.id === card.id);
+  if(idx >= 0) historyData[idx] = updated;
+  saveHistory();
+  renderCard(updated);
+  renderHistory();
+  renderMatrix();
+  toast('卡片修改已保存');
+};
+
+$('copy').onclick = () => {
+  if(!currentCard) return;
+  navigator.clipboard.writeText(currentCard.markdown || '')
+    .then(() => toast('已复制 Markdown'))
+    .catch(() => toast('复制失败，请手动复制'));
+};
+
+$('download').onclick = () => {
+  if(!currentCard) return;
+  const blob = new Blob([currentCard.markdown || ''], {type:'text/markdown;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${(currentCard.title || 'studyhack-card').slice(0,24)}.md`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+$('filterAll').onclick = () => { currentFilter='all'; renderHistory(); };
+$('filterFav').onclick = () => { currentFilter='fav'; renderHistory(); };
+$('filterAi').onclick = () => { currentFilter='ai'; renderHistory(); };
+$('histSearch').oninput = renderHistory;
+
+$('clearHist').onclick = () => {
+  if(!historyData.length) return;
+  if(!confirm('确定清空全部历史记录和收藏吗？')) return;
+  historyData = [];
+  saveHistory();
+  currentCard = null;
+  $('out').classList.add('hidden');
+  $('actions').classList.add('hidden');
+  renderHistory();
+  renderMatrix();
+  toast('已清空历史记录');
+};
+
+/* ---------------- 示例数据 ---------------- */
+$('fillDemo1').onclick = () => {
+  $('title').value = '考虑应力梯度效应的金属微梁屈服模型研究';
+  $('tags').value = '固体力学, 本构模型, 有限元';
+  $('text').value = '针对微尺度金属结构在弯曲变形中表现出的显著尺寸效应问题，本文基于位错理论引入应力梯度项，构建了考虑应变梯度与几何必要位错耦合的金属微梁屈服本构模型。采用有限元数值模拟方法对不同厚度微梁的弯曲强度与屈服应力进行定量分析。结果表明，该模型能够较好地描述微梁屈服应力随特征尺寸减小而升高的尺寸相关性，与已有微弯曲实验数据吻合良好。本研究为微机电系统微构件强度评估提供了理论参考，但模型主要适用于室温准静态加载条件，对循环载荷与高温蠕变耦合场景仍需进一步拓展。';
+  toast('已填入示例 1');
+};
+
+$('fillDemo2').onclick = () => {
+  $('title').value = '面向智慧城市治理的多源数据共享机制研究';
+  $('tags').value = '智慧城市, 数据治理, 公共管理';
+  $('text').value = '随着智慧城市建设推进，跨部门城市治理面临严重的数据孤岛与标准参差不齐问题，难以支撑协同决策。本文聚焦市级政务数据共享困境，采用案例比较与半结构化访谈方法，对三个典型城市的数据共享平台实践进行调研。通过构建“制度-技术-组织”三维分析框架，识别出权责边界模糊与激励不足是阻碍数据共享的关键因素。研究结论表明，建立统一数据目录与分级授权机制能有效提升共享效率，建议在社区治理与应急管理场景优先试点。研究局限在于样本城市数量有限，结论对中小城市的适用性尚需更大规模问卷实证检验。';
+  toast('已填入示例 2');
+};
+
+/* ---------------- 文献矩阵 ---------------- */
+function getMatrixItems(){
+  const scope = $('matrixScope').value;
+  return scope === 'fav' ? historyData.filter(x => x.favorite) : historyData;
+}
+
+function renderMatrix(){
+  const items = getMatrixItems();
+  const wrap = $('matrixWrap');
+  if(!items.length){
+    wrap.innerHTML = `<div class="empty" style="margin:12px">暂无可汇总的文献卡片，请先在“单篇速读工作台”生成或批量解析。</div>`;
+    return;
+  }
+
+  wrap.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>文献标题</th>
+          <th>一句话总结</th>
+          <th>研究问题</th>
+          <th>方法 / 核心内容</th>
+          <th>结论 / 建议</th>
+          <th>局限与边界</th>
+          <th>关键词</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items.map((it, i) => `
+          <tr>
+            <td>${i+1}</td>
+            <td><strong>${escapeHtml(it.title)}</strong><br><span class="hist-meta">${it.favorite ? '⭐ 已收藏' : ''} ${it.mode==='ai'?'AI':'演示'}</span></td>
+            <td>${escapeHtml(it.summary)}</td>
+            <td>${escapeHtml(it.question)}</td>
+            <td>${escapeHtml(it.method)}</td>
+            <td>${escapeHtml(it.conclusion)}</td>
+            <td>${escapeHtml(it.limitations || '')}</td>
+            <td>${escapeHtml((it.keywords||[]).join('、'))}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>`;
+}
+
+$('matrixScope').onchange = renderMatrix;
+
+function buildMatrixMarkdown(){
+  const items = getMatrixItems();
+  const header = `| 序号 | 文献标题 | 一句话总结 | 研究问题 | 方法/核心内容 | 结论/建议 | 局限与边界 | 关键词 |\n|---|---|---|---|---|---|---|---|`;
+  const rows = items.map((it, i) => {
+    const clean = s => String(s || '').replace(/\|/g,'／').replace(/\n+/g,' ');
+    return `| ${i+1} | ${clean(it.title)} | ${clean(it.summary)} | ${clean(it.question)} | ${clean(it.method)} | ${clean(it.conclusion)} | ${clean(it.limitations)} | ${clean((it.keywords||[]).join('、'))} |`;
+  }).join('\n');
+  return header + '\n' + rows;
+}
+
+$('copyMatrixMd').onclick = () => {
+  if(!getMatrixItems().length){ toast('矩阵为空'); return; }
+  navigator.clipboard.writeText(buildMatrixMarkdown())
+    .then(() => toast('已复制 Markdown 文献矩阵'))
+    .catch(() => toast('复制失败'));
+};
+
+$('downloadMatrixCsv').onclick = () => {
+  const items = getMatrixItems();
+  if(!items.length){ toast('矩阵为空'); return; }
+  const escCsv = s => `"${String(s ?? '').replace(/"/g,'""')}"`;
+  const header = ['序号','文献标题','一句话总结','研究问题','方法/核心内容','创新点','结论/建议','局限与边界','关键词','是否收藏'].map(escCsv).join(',');
+  const rows = items.map((it, i) => [
+    i+1, it.title, it.summary, it.question, it.method, it.innovation, it.conclusion, it.limitations,
+    (it.keywords||[]).join('、'), it.favorite ? '是' : '否'
+  ].map(escCsv).join(',')).join('\n');
+
+  const blob = new Blob(['\uFEFF' + header + '\n' + rows], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'studyhack-literature-matrix.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('已导出 CSV 文献矩阵');
+};
+
+/* 批量粘贴解析 */
+$('fillBatchDemo').onclick = () => {
+  $('batchInput').value = `标题：基于RAG的高校课程问答智能体设计
+摘要：针对大模型在专业课程问答中容易产生幻觉且缺乏教材依据的问题，提出一种结合向量检索与重排序的课程资料RAG问答框架。通过构建章节知识库与引用溯源机制，实验表明该方法显著提升了答案准确率与可解释性。
+
+---
+
+标题：实验数据自动可视化与异常检测方法综述
+摘要：系统梳理了科研实验数据预处理、自动出图与异常点检测的主流算法，比较了统计检验、孤立森林与深度自编码器在不同样本规模下的表现。指出小样本高噪声场景下仍需结合领域先验。`;
+};
+
+$('parseBatchBtn').onclick = async () => {
+  const raw = $('batchInput').value.trim();
+  if(!raw){ toast('请先粘贴批量文献内容'); return; }
+
+  const blocks = raw.split(/\n\s*---+\s*\n/).map(s => s.trim()).filter(Boolean);
+  if(!blocks.length){ toast('未识别到文献块'); return; }
+
+  const btn = $('parseBatchBtn');
+  btn.disabled = true;
+  btn.textContent = `正在解析 0/${blocks.length}…`;
+
+  let added = 0;
+  for(let i=0;i<blocks.length;i++){
+    btn.textContent = `正在解析 ${i+1}/${blocks.length}…`;
+    const block = blocks[i];
+    const lines = block.split(/\n/).map(s=>s.trim()).filter(Boolean);
+    let title = `批量文献 ${i+1}`;
+    let bodyLines = lines;
+
+    if(lines[0] && /^标题[:：]/.test(lines[0])){
+      title = lines[0].replace(/^标题[:：]\s*/,'') || title;
+      bodyLines = lines.slice(1);
+    }else if(lines.length > 1 && lines[0].length <= 40){
+      title = lines[0];
+      bodyLines = lines.slice(1);
+    }
+    const text = bodyLines.join('\n') || block;
+
+    let card;
+    try{
+      card = hasLLM() ? await buildAICard(title, text, '批量导入') : buildLocalCard(title, text, '批量导入');
+    }catch(e){
+      card = buildLocalCard(title, text, '批量导入');
+    }
+    historyData.unshift(card);
+    added++;
+  }
+
+  if(historyData.length > MAX_HISTORY) historyData = historyData.slice(0, MAX_HISTORY);
+  saveHistory();
+  renderHistory();
+  renderMatrix();
+  btn.disabled = false;
+  btn.textContent = '批量拆解并入库';
+  toast(`已批量解析 ${added} 篇文献并加入矩阵`);
+};
+
+/* ---------------- 本地资料库 RAG 问答 ---------------- */
+function tokenize(text){
+  const s = String(text || '').toLowerCase();
+  const words = s.match(/[a-z0-9]{2,}/g) || [];
+  const cjk = s.replace(/[^\u4e00-\u9fa5]/g,'');
+  const bigrams = [];
+  for(let i=0;i<cjk.length-1;i++) bigrams.push(cjk.slice(i,i+2));
+  return new Set([...words, ...bigrams]);
+}
+
+function retrieveTopCards(question, topK=4){
+  const qTokens = tokenize(question);
+  if(!qTokens.size || !historyData.length) return [];
+
+  const scored = historyData.map(card => {
+    const titleTokens = tokenize(card.title);
+    const kwTokens = tokenize((card.keywords||[]).join(' '));
+    const bodyTokens = tokenize([
+      card.summary, card.question, card.method, card.innovation, card.conclusion, card.limitations
+    ].join(' '));
+    const sourceTokens = tokenize((card.sourceText || '').slice(0, 600));
+
+    let score = 0;
+    qTokens.forEach(t => {
+      if(titleTokens.has(t)) score += 4;
+      if(kwTokens.has(t)) score += 3;
+      if(bodyTokens.has(t)) score += 2;
+      if(sourceTokens.has(t)) score += 0.5;
+    });
+    return { card, score };
+  }).filter(x => x.score > 0).sort((a,b) => b.score - a.score);
+
+  return scored.slice(0, topK).map(x => x.card);
+}
+
+$('ragDemo1').onclick = () => { $('ragQuestion').value = '这些文献主要采用了哪些研究方法与模型？'; };
+$('ragDemo2').onclick = () => { $('ragQuestion').value = '已有文献的局限性、边界条件和主要结论是什么？'; };
+
+$('ragAskBtn').onclick = async () => {
+  const q = $('ragQuestion').value.trim();
+  if(!q){ toast('请输入问题'); return; }
+  if(!historyData.length){ toast('资料库为空，请先生成或导入文献卡片'); return; }
+
+  const btn = $('ragAskBtn');
+  const status = $('ragStatus');
+  const resultBox = $('ragResult');
+  btn.disabled = true;
+  status.textContent = '正在本地资料库检索…';
+  resultBox.classList.remove('hidden');
+
+  const topCards = retrieveTopCards(q, 4);
+  if(!topCards.length){
+    resultBox.innerHTML = `<div class="rag-answer">未在你的资料库中检索到与“${escapeHtml(q)}”相关的文献卡片。可以尝试换关键词，或先在速读工作台生成相关文献卡片。</div>`;
+    status.textContent = '';
+    btn.disabled = false;
+    return;
+  }
+
+  const contextText = topCards.map((c, i) => {
+    return `[${i+1}] 标题：${c.title}\n关键词：${(c.keywords||[]).join('、')}\n一句话总结：${c.summary}\n研究问题：${c.question}\n方法：${c.method}\n结论：${c.conclusion}\n局限：${c.limitations}`;
+  }).join('\n\n');
+
+  if(hasLLM()){
+    status.textContent = '已命中文献，正在调用 AI 大模型生成带引用回答…';
+    try{
+      const raw = await callLLM([
+        { role:'system', content:'你是 StudyHack 资料库 RAG 问答助手。只能基于提供的资料卡片回答用户问题，引用时使用 [1][2] 标注来源；如果资料不足以回答，请明确说明。语言简洁、学术化。' },
+        { role:'user', content:`用户问题：${q}\n\n检索到的资料卡片：\n${contextText}` }
+      ]);
+      resultBox.innerHTML = `
+        <div class="row-between">
+          <strong>🤖 AI 综合回答（基于 ${topCards.length} 篇命中文献）</strong>
+          <span class="tag ai">RAG + 大模型</span>
+        </div>
+        <div class="rag-answer">${escapeHtml(raw)}</div>
+        <div class="item"><b>检索命中来源</b>
+          ${topCards.map((c,i)=>`<div class="cite-card"><strong>[${i+1}] ${escapeHtml(c.title)}</strong><br>${escapeHtml(c.summary)}</div>`).join('')}
+        </div>`;
+    }catch(err){
+      toast('AI RAG 调用失败，已降级为离线证据检索');
+      renderOfflineRag(q, topCards, resultBox);
+    }
+  }else{
+    await new Promise(r => setTimeout(r, 100));
+    renderOfflineRag(q, topCards, resultBox);
+  }
+
+  status.textContent = `共命中 ${topCards.length} / ${historyData.length} 篇资料`;
+  btn.disabled = false;
+};
+
+function renderOfflineRag(q, topCards, box){
+  const synth = topCards.map((c, i) =>
+    `• [${i+1}]《${c.title}》的核心结论：${c.conclusion}`
+  ).join('\n');
+
+  box.innerHTML = `
+    <div class="row-between">
+      <strong>🔍 离线本地检索结果（问题：${escapeHtml(q)}）</strong>
+      <span class="tag demo">本地关键词/二元切分检索</span>
+    </div>
+    <div class="rag-answer">${escapeHtml(synth)}</div>
+    <div class="item"><b>命中文献证据卡片（可配置 API 解锁大模型综述）</b>
+      ${topCards.map((c,i)=>`
+        <div class="cite-card">
+          <strong>[${i+1}] ${escapeHtml(c.title)}</strong> <span class="hist-meta">${formatTime(c.createdAt)}</span><br>
+          总结：${escapeHtml(c.summary)}<br>
+          方法：${escapeHtml(c.method)}<br>
+          局限：${escapeHtml(c.limitations)}
+        </div>`).join('')}
+    </div>`;
+}
+
+/* ---------------- 标签页切换 ---------------- */
+document.querySelectorAll('.tabs button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.getAttribute('data-tab');
+    ['workbench','matrix','rag'].forEach(t => {
+      $(`tab-${t}`).classList.toggle('hidden', t !== tab);
+    });
+    if(tab === 'matrix') renderMatrix();
+  };
+});
+
+/* ---------------- 初始化 ---------------- */
+loadHistory();
+refreshModeUI();
+updateStats();
+renderHistory();
+renderMatrix();
+</script>
+</body>
+</html>
